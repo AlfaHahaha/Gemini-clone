@@ -1,0 +1,627 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Workspace - AI Assistant</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        gemini: {
+                            bg: '#131314',
+                            sidebar: '#1e1f20',
+                            surface: '#1e1f20',
+                            hover: '#2c2d2e',
+                            border: '#333537',
+                            accent: '#a8c7fa',
+                            text: '#e3e3e3',
+                            muted: '#c4c7c5'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #131314;
+            color: #e3e3e3;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333537;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #444746;
+        }
+        /* Gemini Gradient Text */
+        .gemini-gradient {
+            background: linear-gradient(74deg, #4285f4 0, #9b72cb 9%, #d96570 20%, #d96570 24%, #9b72cb 35%, #4285f4 44%, #9b72cb 50%, #d96570 56%, #131314 75%, #131314 100%);
+            background-size: 400% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Typing indicator animation */
+        .dot-flashing {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #a8c7fa;
+            animation: dotFlashing 1s infinite linear alternate;
+            margin: 0 2px;
+        }
+        .dot-flashing:nth-child(2) { animation-delay: 0.2s; }
+        .dot-flashing:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotFlashing {
+            0% { opacity: 0.2; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden antialiased selection:bg-blue-500/30">
+
+    <!-- Sidebar Kiri -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 transform -translate-x-full transition-transform duration-300 ease-in-out md:relative md:translate-x-0 bg-gemini-sidebar border-r border-gemini-border flex flex-col justify-between">
+        <div class="p-4 flex flex-col h-full">
+            <!-- Header Sidebar -->
+            <div class="flex items-center justify-between mb-6">
+                <button onclick="startNewChat()" class="flex items-center gap-3 px-4 py-2.5 rounded-full bg-gemini-bg hover:bg-gemini-hover text-sm font-medium transition-colors border border-gemini-border w-full">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Percakapan baru</span>
+                </button>
+                <button onclick="toggleSidebar()" class="md:hidden ml-2 p-2 rounded-full hover:bg-gemini-hover text-gemini-muted">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Daftar Fitur / Riwayat Singkat -->
+            <div class="flex-1 overflow-y-auto space-y-1">
+                <p class="text-xs font-medium text-gemini-muted px-3 mb-2">Info Kapasitas</p>
+                <div class="px-3 py-2.5 rounded-xl bg-gemini-bg/60 border border-gemini-border text-xs space-y-1.5 mb-4">
+                    <div class="flex justify-between text-gemini-muted">
+                        <span>Kredit Baca Dokumen:</span>
+                        <span id="sidebar-doc-quota" class="text-gemini-accent font-medium">0 / 15.000</span>
+                    </div>
+                    <div class="w-full bg-gemini-border rounded-full h-1.5 overflow-hidden">
+                        <div id="sidebar-doc-bar" class="bg-blue-400 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p class="text-[10px] text-gray-400 pt-1">Mendukung file teks (.txt, .md, .csv, .json, .js, .html, .py)</p>
+                </div>
+
+                <p class="text-xs font-medium text-gemini-muted px-3 mb-2">Pengaturan Cepat</p>
+                <button onclick="toggleSettingsModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gemini-hover text-sm text-gemini-text transition-colors text-left">
+                    <i data-lucide="sliders" class="w-4 h-4 text-gemini-accent"></i>
+                    <span>Developer & API Settings</span>
+                </button>
+                <button onclick="toggleJsonModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gemini-hover text-sm text-gemini-text transition-colors text-left">
+                    <i data-lucide="code" class="w-4 h-4 text-purple-400"></i>
+                    <span>JSON Inspector (Raw)</span>
+                </button>
+            </div>
+
+            <!-- Footer Sidebar -->
+            <div class="pt-4 border-t border-gemini-border text-xs text-gemini-muted flex items-center gap-2 px-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Siap Deploy (GitHub & Vercel)</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Overlay Sidebar Mobile -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
+
+    <!-- Area Utama -->
+    <main class="flex-1 flex flex-col h-full relative w-full">
+        <!-- Topbar -->
+        <header class="h-16 px-4 flex items-center justify-between border-b border-gemini-border/50 bg-gemini-bg/80 backdrop-blur-md z-10">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="p-2 rounded-full hover:bg-gemini-hover text-gemini-muted md:hidden">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="text-lg font-medium tracking-tight">Gemini</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">Flash 3</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Indikator API Key -->
+                <button onclick="toggleSettingsModal()" id="api-status-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs bg-gemini-surface hover:bg-gemini-hover border border-gemini-border transition-colors">
+                    <span class="w-2 h-2 rounded-full bg-amber-400" id="api-status-dot"></span>
+                    <span id="api-status-text" class="hidden sm:inline">Atur API Key</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Area Chat Scrollable -->
+        <div id="chat-container" class="flex-1 overflow-y-auto px-4 py-6 sm:px-6 md:px-12 lg:px-24 space-y-6">
+            <!-- Welcome Screen -->
+            <div id="welcome-screen" class="max-w-3xl mx-auto pt-12 pb-8 text-center sm:text-left">
+                <h1 class="text-3xl sm:text-5xl font-medium tracking-tight mb-2">
+                    <span class="gemini-gradient">Halo, Developer</span>
+                </h1>
+                <h2 class="text-2xl sm:text-4xl font-medium text-[#444746] mb-8">
+                    Apa yang bisa saya bantu hari ini?
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+                    <button onclick="setQuickPrompt('Jelaskan cara deploy aplikasi web HTML ini ke GitHub dan Vercel secara singkat.')" class="p-4 rounded-2xl bg-gemini-surface hover:bg-gemini-hover border border-gemini-border/60 transition-all text-sm text-gemini-text flex flex-col justify-between h-28">
+                        <span>Panduan deploy GitHub & Vercel</span>
+                        <i data-lucide="rocket" class="w-4 h-4 text-blue-400 self-end"></i>
+                    </button>
+                    <button onclick="setQuickPrompt('Buatkan fungsi JavaScript untuk menghitung mundur tanggal dengan tampilan modern.')" class="p-4 rounded-2xl bg-gemini-surface hover:bg-gemini-hover border border-gemini-border/60 transition-all text-sm text-gemini-text flex flex-col justify-between h-28">
+                        <span>Bantu tulis kode JavaScript</span>
+                        <i data-lucide="terminal" class="w-4 h-4 text-purple-400 self-end"></i>
+                    </button>
+                    <button onclick="document.getElementById('file-upload').click()" class="p-4 rounded-2xl bg-gemini-surface hover:bg-gemini-hover border border-gemini-border/60 transition-all text-sm text-gemini-text flex flex-col justify-between h-28">
+                        <span>Unggah dokumen (Maks 15.000 karakter)</span>
+                        <i data-lucide="file-text" class="w-4 h-4 text-emerald-400 self-end"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pesan akan ditambahkan di sini -->
+            <div id="messages-list" class="max-w-3xl mx-auto space-y-6 pb-4"></div>
+        </div>
+
+        <!-- Area Input Bawah -->
+        <div class="px-4 pb-4 pt-2 sm:px-6 md:px-12 lg:px-24 bg-gemini-bg">
+            <div class="max-w-3xl mx-auto">
+                <!-- Preview Dokumen Terlampir -->
+                <div id="doc-preview-bar" class="hidden mb-2 px-4 py-2.5 rounded-2xl bg-gemini-surface border border-gemini-border flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <div class="p-2 rounded-lg bg-blue-500/20 text-blue-400 shrink-0">
+                            <i data-lucide="file-code" class="w-4 h-4"></i>
+                        </div>
+                        <div class="truncate">
+                            <p id="doc-file-name" class="text-xs font-medium text-gemini-text truncate">dokumen.txt</p>
+                            <p id="doc-char-info" class="text-[11px] text-emerald-400">0 / 15.000 karakter terbaca</p>
+                        </div>
+                    </div>
+                    <button onclick="removeDocument()" class="p-1.5 rounded-full hover:bg-gemini-hover text-gemini-muted hover:text-red-400 transition-colors" title="Hapus dokumen">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Kotak Input -->
+                <div class="relative flex items-end gap-2 bg-gemini-surface border border-gemini-border rounded-3xl px-3 py-2 focus-within:border-blue-400/60 focus-within:ring-1 focus-within:ring-blue-400/30 transition-all shadow-lg">
+                    <!-- Hidden File Input -->
+                    <input type="file" id="file-upload" accept=".txt,.md,.csv,.json,.js,.html,.css,.py,.xml,.log" class="hidden" onchange="handleFileUpload(event)">
+                    
+                    <button onclick="document.getElementById('file-upload').click()" class="p-2.5 rounded-full hover:bg-gemini-hover text-gemini-muted hover:text-gemini-text transition-colors shrink-0" title="Unggah Dokumen (Maks 15.000 karakter)">
+                        <i data-lucide="paperclip" class="w-5 h-5"></i>
+                    </button>
+
+                    <textarea id="user-input" rows="1" placeholder="Tanyakan sesuatu pada Gemini atau unggah dokumen..." class="w-full bg-transparent text-gemini-text placeholder-gemini-muted text-sm sm:text-base py-2.5 focus:outline-none resize-none max-h-40 overflow-y-auto" onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+
+                    <button id="send-btn" onclick="sendMessage()" class="p-2.5 rounded-full bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0" title="Kirim pesan">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-center text-gemini-muted mt-2">
+                    Gemini dapat menampilkan info yang kurang akurat, jadi periksa kembali responsnya. Maks. konteks dokumen: 15.000 karakter.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Pengaturan Developer & API -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-gemini-surface border border-gemini-border rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gemini-border flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-gemini-accent"></i>
+                    <h3 class="font-medium text-base">Developer & API Settings</h3>
+                </div>
+                <button onclick="toggleSettingsModal()" class="p-1.5 rounded-full hover:bg-gemini-hover text-gemini-muted">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <!-- API Key Input -->
+                <div>
+                    <label class="block text-xs font-medium text-gemini-muted mb-1.5">Google Gemini API Key (Gratis via Google AI Studio)</label>
+                    <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full px-4 py-2.5 rounded-xl bg-gemini-bg border border-gemini-border text-sm text-gemini-text focus:outline-none focus:border-blue-400">
+                    <p class="text-[11px] text-gray-400 mt-1">Biarkan kosong jika dijalankan di lingkungan preview yang sudah menyediakan key otomatis.</p>
+                </div>
+
+                <!-- System Prompt -->
+                <div>
+                    <label class="block text-xs font-medium text-gemini-muted mb-1.5">System Instruction (Peran AI / Developer Prompt)</label>
+                    <textarea id="system-prompt-input" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-gemini-bg border border-gemini-border text-sm text-gemini-text focus:outline-none focus:border-blue-400 resize-none">Anda adalah asisten AI yang cerdas, ramah, dan ahli dalam pemrograman web (HTML, CSS, JS, GitHub, Vercel). Jawab dengan terstruktur dalam Bahasa Indonesia.</textarea>
+                </div>
+
+                <!-- Temperature Slider -->
+                <div>
+                    <div class="flex justify-between text-xs font-medium text-gemini-muted mb-1.5">
+                        <span>Temperature (Kreativitas)</span>
+                        <span id="temp-value" class="text-gemini-accent">0.7</span>
+                    </div>
+                    <input type="range" id="temp-input" min="0" max="1" step="0.1" value="0.7" oninput="document.getElementById('temp-value').textContent = this.value" class="w-full accent-blue-400 cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-gray-500 mt-1">
+                        <span>0.0 (Presisi & Logis)</span>
+                        <span>1.0 (Kreatif)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-gemini-border flex justify-end gap-2 bg-gemini-bg/40">
+                <button onclick="saveSettings()" class="px-5 py-2 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium transition-colors">
+                    Simpan Pengaturan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal JSON Inspector (Developer Tool) -->
+    <div id="json-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-gemini-surface border border-gemini-border rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+            <div class="px-6 py-4 border-b border-gemini-border flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="code" class="w-5 h-5 text-purple-400"></i>
+                    <h3 class="font-medium text-base">Raw JSON Response Inspector</h3>
+                </div>
+                <button onclick="toggleJsonModal()" class="p-1.5 rounded-full hover:bg-gemini-hover text-gemini-muted">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-4 flex-1 overflow-auto bg-[#0d0d0e]">
+                <pre id="json-output" class="text-xs text-emerald-400 font-mono whitespace-pre-wrap break-all">{ "status": "Belum ada panggilan API." }</pre>
+            </div>
+            <div class="px-6 py-3 border-t border-gemini-border flex justify-end bg-gemini-bg/40">
+                <button onclick="copyJson()" class="px-4 py-1.5 rounded-full bg-gemini-hover hover:bg-gemini-border text-xs font-medium text-gemini-text transition-colors flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span>Salin JSON</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-gemini-surface border border-gemini-border text-sm text-gemini-text shadow-xl transition-opacity duration-300"></div>
+
+    <script>
+        // Inisialisasi Icon Lucide
+        lucide.createIcons();
+
+        // Konstanta & State
+        const MAX_DOC_CHARS = 15000;
+        let currentDocText = '';
+        let currentDocName = '';
+        let chatHistory = [];
+        let lastRawJson = null;
+
+        // Muat pengaturan dari localStorage jika ada
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('gemini_api_key') || '';
+            const savedPrompt = localStorage.getItem('gemini_system_prompt');
+            const savedTemp = localStorage.getItem('gemini_temp');
+
+            if (savedKey) {
+                document.getElementById('api-key-input').value = savedKey;
+                updateApiStatus(true);
+            }
+            if (savedPrompt) {
+                document.getElementById('system-prompt-input').value = savedPrompt;
+            }
+            if (savedTemp) {
+                document.getElementById('temp-input').value = savedTemp;
+                document.getElementById('temp-value').textContent = savedTemp;
+            }
+        });
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function updateApiStatus(hasKey) {
+            const dot = document.getElementById('api-status-dot');
+            const text = document.getElementById('api-status-text');
+            if (hasKey) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'API Key Aktif';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = 'Atur API Key';
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function toggleSettingsModal() {
+            document.getElementById('settings-modal').classList.toggle('hidden');
+        }
+
+        function toggleJsonModal() {
+            document.getElementById('json-modal').classList.toggle('hidden');
+        }
+
+        function saveSettings() {
+            const key = document.getElementById('api-key-input').value.trim();
+            const prompt = document.getElementById('system-prompt-input').value.trim();
+            const temp = document.getElementById('temp-input').value;
+
+            localStorage.setItem('gemini_api_key', key);
+            localStorage.setItem('gemini_system_prompt', prompt);
+            localStorage.setItem('gemini_temp', temp);
+
+            updateApiStatus(key.length > 0);
+            toggleSettingsModal();
+            showToast('Pengaturan Developer disimpan.');
+        }
+
+        function copyJson() {
+            const text = document.getElementById('json-output').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('JSON disalin ke clipboard.');
+        }
+
+        // Auto-resize textarea
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function setQuickPrompt(text) {
+            const input = document.getElementById('user-input');
+            input.value = text;
+            autoResize(input);
+            input.focus();
+        }
+
+        function startNewChat() {
+            chatHistory = [];
+            document.getElementById('messages-list').innerHTML = '';
+            document.getElementById('welcome-screen').classList.remove('hidden');
+            removeDocument();
+            if (window.innerWidth < 768) toggleSidebar();
+            showToast('Percakapan baru dimulai.');
+        }
+
+        // Pembacaan Dokumen (Batas 15.000 karakter)
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let content = e.target.result;
+                let truncated = false;
+                if (content.length > MAX_DOC_CHARS) {
+                    content = content.substring(0, MAX_DOC_CHARS);
+                    truncated = true;
+                }
+
+                currentDocText = content;
+                currentDocName = file.name;
+
+                // Update UI Preview
+                document.getElementById('doc-file-name').textContent = file.name;
+                document.getElementById('doc-char-info').textContent = 
+                    `${content.length.toLocaleString('id-ID')} / 15.000 karakter ${truncated ? '(terpotong otomatis)' : 'terbaca'}`;
+                document.getElementById('doc-preview-bar').classList.remove('hidden');
+
+                // Update Sidebar Quota
+                const pct = Math.min(100, Math.round((content.length / MAX_DOC_CHARS) * 100));
+                document.getElementById('sidebar-doc-quota').textContent = `${content.length.toLocaleString('id-ID')} / 15.000`;
+                document.getElementById('sidebar-doc-bar').style.width = `${pct}%`;
+
+                showToast(truncated ? 'Dokumen melebihi 15.000 karakter, dipotong otomatis.' : 'Dokumen berhasil dimuat.');
+            };
+            reader.onerror = function() {
+                showToast('Gagal membaca file. Pastikan file berupa teks.');
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function removeDocument() {
+            currentDocText = '';
+            currentDocName = '';
+            document.getElementById('doc-preview-bar').classList.add('hidden');
+            document.getElementById('sidebar-doc-quota').textContent = '0 / 15.000';
+            document.getElementById('sidebar-doc-bar').style.width = '0%';
+        }
+
+        // Format Markdown sederhana (bold, code block, inline code, newline)
+        function formatText(text) {
+            let safe = text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+            
+            // Code block
+            safe = safe.replace(/```([\s\S]*?)```/g, '<pre class="my-3 p-3.5 rounded-xl bg-[#0d0d0e] border border-gemini-border overflow-x-auto text-xs font-mono text-emerald-300"><code>$1</code></pre>');
+            // Inline code
+            safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-gemini-surface border border-gemini-border text-xs font-mono text-blue-300">$1</code>');
+            // Bold
+            safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
+            // Line breaks
+            safe = safe.replace(/\n/g, '<br>');
+            return safe;
+        }
+
+        function appendMessage(role, text, docLabel = '') {
+            document.getElementById('welcome-screen').classList.add('hidden');
+            const list = document.getElementById('messages-list');
+
+            const wrapper = document.createElement('div');
+            wrapper.className = role === 'user' 
+                ? 'flex justify-end' 
+                : 'flex justify-start items-start gap-3 sm:gap-4';
+
+            if (role === 'user') {
+                const docBadge = docLabel 
+                    ? `<div class="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-200 text-xs border border-blue-500/30"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>${docLabel}</div><br>` 
+                    : '';
+                wrapper.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] px-5 py-3 rounded-3xl rounded-tr-md bg-gemini-surface border border-gemini-border text-sm sm:text-base text-gemini-text leading-relaxed">
+                        ${docBadge}${formatText(text)}
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center shrink-0 mt-0.5 shadow-md">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="flex-1 text-sm sm:text-base text-gemini-text leading-relaxed overflow-hidden">
+                        ${formatText(text)}
+                    </div>
+                `;
+            }
+
+            list.appendChild(wrapper);
+            lucide.createIcons();
+            const container = document.getElementById('chat-container');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendLoading() {
+            const list = document.getElementById('messages-list');
+            const wrapper = document.createElement('div');
+            wrapper.id = 'loading-indicator';
+            wrapper.className = 'flex justify-start items-center gap-4';
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="flex items-center h-8">
+                    <span class="dot-flashing"></span>
+                    <span class="dot-flashing"></span>
+                    <span class="dot-flashing"></span>
+                </div>
+            `;
+            list.appendChild(wrapper);
+            lucide.createIcons();
+            const container = document.getElementById('chat-container');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeLoading() {
+            const el = document.getElementById('loading-indicator');
+            if (el) el.remove();
+        }
+
+        // Kirim pesan ke Gemini API
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const sendBtn = document.getElementById('send-btn');
+            const userText = input.value.trim();
+
+            if (!userText && !currentDocText) return;
+
+            const displayDocLabel = currentDocName ? `${currentDocName} (${currentDocText.length.toLocaleString('id-ID')} kar.)` : '';
+            appendMessage('user', userText || 'Tolong analisis dokumen yang saya unggah ini.', displayDocLabel);
+
+            // Gabungkan dokumen jika ada
+            let combinedPrompt = userText || 'Tolong analisis dan rangkum dokumen berikut ini.';
+            if (currentDocText) {
+                combinedPrompt = `[DOKUMEN TERLAMPIR: ${currentDocName}]\n"""\n${currentDocText}\n"""\n\nPertanyaan/Instruksi: ${combinedPrompt}`;
+            }
+
+            input.value = '';
+            input.style.height = 'auto';
+            sendBtn.disabled = true;
+            appendLoading();
+
+            const apiKey = document.getElementById('api-key-input').value.trim() || localStorage.getItem('gemini_api_key') || '';
+            const systemInstructionText = document.getElementById('system-prompt-input').value.trim();
+            const temperature = parseFloat(document.getElementById('temp-input').value) || 0.7;
+
+            chatHistory.push({
+                role: 'user',
+                parts: [{ text: combinedPrompt }]
+            });
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: chatHistory,
+                systemInstruction: systemInstructionText ? { parts: [{ text: systemInstructionText }] } : undefined,
+                generationConfig: {
+                    temperature: temperature
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                lastRawJson = result;
+                document.getElementById('json-output').textContent = JSON.stringify(result, null, 2);
+
+                removeLoading();
+
+                if (response.ok && result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    const replyText = result.candidates[0].content.parts[0].text;
+                    chatHistory.push({
+                        role: 'model',
+                        parts: [{ text: replyText }]
+                    });
+                    appendMessage('model', replyText);
+                } else {
+                    const errMsg = result.error?.message || 'Respons API tidak sesuai atau API Key belum diisi.';
+                    appendMessage('model', `**Terjadi kesalahan:** ${errMsg}\n\n*Tips:* Buka menu **Developer & API Settings** di samping untuk memasukkan API Key gratis dari Google AI Studio.`);
+                    chatHistory.pop();
+                }
+            } catch (error) {
+                removeLoading();
+                appendMessage('model', `**Gagal terhubung ke server API:** ${error.message}`);
+                chatHistory.pop();
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
+```
