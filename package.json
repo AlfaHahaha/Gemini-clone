@@ -1,0 +1,12 @@
+{
+  "name": "unfiltered-bot",
+  "version": "1.0.0",
+  "description": "Simple API wrapper for OpenRouter on Vercel",
+  "main": "api/chat.js",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
